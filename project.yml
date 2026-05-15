@@ -1,0 +1,226 @@
+name: TanquePatterns2
+
+options:
+  bundleIdPrefix: org.tanque
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  xcodeVersion: "16.0"
+  defaultConfig: Debug
+
+# ─────────────────────────────────────────
+# Configurations
+# ─────────────────────────────────────────
+configs:
+  Debug: debug
+  Release: release
+
+# ─────────────────────────────────────────
+# Project-wide build settings
+# ─────────────────────────────────────────
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    # Universal binary — both Apple Silicon and Intel
+    ARCHS: "arm64 x86_64"
+    ONLY_ACTIVE_ARCH: "NO"
+    DEVELOPMENT_TEAM: AKR62MZF3K
+    SWIFT_STRICT_CONCURRENCY: complete
+    GCC_OPTIMIZATION_LEVEL: "0"
+  configs:
+    Debug:
+      # Debug: let Xcode automatic signing use your Apple Development cert
+      CODE_SIGN_STYLE: Automatic
+      CODE_SIGN_IDENTITY: "Apple Development"
+      ENABLE_HARDENED_RUNTIME: NO
+    Release:
+      GCC_OPTIMIZATION_LEVEL: s
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
+      DEBUG_INFORMATION_FORMAT: "dwarf-with-dsym"
+      # Hardened runtime required for notarization — Release only
+      ENABLE_HARDENED_RUNTIME: YES
+      # Manual signing for Developer ID — no provisioning profile needed
+      # (app is not sandboxed, so Apple doesn't require one)
+      CODE_SIGN_STYLE: Manual
+      CODE_SIGN_IDENTITY: "Developer ID Application"
+      PROVISIONING_PROFILE_SPECIFIER: ""
+
+# ─────────────────────────────────────────
+# Targets
+# ─────────────────────────────────────────
+targets:
+
+  # ── Pure math / geometry layer ──────────
+  GeometryKernel:
+    type: framework
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Sources/GeometryKernel
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tanque.GeometryKernel
+        PRODUCT_NAME: GeometryKernel
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+
+  # ── Construction engine ──────────────────
+  ConstructionKit:
+    type: framework
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Sources/ConstructionKit
+    dependencies:
+      - target: GeometryKernel
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tanque.ConstructionKit
+        PRODUCT_NAME: ConstructionKit
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+
+  # ── Canvas / rendering / SVG export ─────
+  RenderingKit:
+    type: framework
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Sources/RenderingKit
+    dependencies:
+      - target: GeometryKernel
+      - target: ConstructionKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tanque.RenderingKit
+        PRODUCT_NAME: RenderingKit
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+
+  # ── Studio UI (MVVM, session, export) ───
+  TanquePatternsStudio:
+    type: framework
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Sources/TanquePatternsStudio
+    dependencies:
+      - target: ConstructionKit
+      - target: RenderingKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tanque.TanquePatternsStudio
+        PRODUCT_NAME: TanquePatternsStudio
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+
+  # ── App target ───────────────────────────
+  TanquePatterns2:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Sources/TanquePatterns2
+    resources:
+      - path: Resources
+        optional: true
+    dependencies:
+      - target: TanquePatternsStudio
+      - target: RenderingKit
+      - target: ConstructionKit
+      - target: GeometryKernel
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tanque.TanquePatterns2
+        PRODUCT_NAME: "TanquePatterns 2"
+        INFOPLIST_FILE: Sources/TanquePatterns2/Info.plist
+        ARCHS: "arm64 x86_64"
+        ONLY_ACTIVE_ARCH: "NO"
+        DEVELOPMENT_TEAM: AKR62MZF3K
+        ENABLE_APP_SANDBOX: NO
+      configs:
+        Debug:
+          CODE_SIGN_STYLE: Automatic
+          CODE_SIGN_IDENTITY: "Apple Development"
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Developer ID Application"
+          PROVISIONING_PROFILE_SPECIFIER: ""
+
+  # ── Test targets ─────────────────────────
+  GeometryKernelTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Tests/GeometryKernelTests
+    dependencies:
+      - target: GeometryKernel
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tanque.GeometryKernelTests
+
+  ConstructionKitTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Tests/ConstructionKitTests
+    dependencies:
+      - target: ConstructionKit
+      - target: GeometryKernel
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tanque.ConstructionKitTests
+
+  RenderingKitTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Tests/RenderingKitTests
+    dependencies:
+      - target: RenderingKit
+      - target: ConstructionKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tanque.RenderingKitTests
+
+  TanquePatternsStudioTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Tests/TanquePatternsStudioTests
+    dependencies:
+      - target: TanquePatternsStudio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tanque.TanquePatternsStudioTests
+
+# ─────────────────────────────────────────
+# Schemes
+# ─────────────────────────────────────────
+schemes:
+  TanquePatterns2:
+    build:
+      targets:
+        TanquePatterns2: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - GeometryKernelTests
+        - ConstructionKitTests
+        - RenderingKitTests
+        - TanquePatternsStudioTests
+    profile:
+      config: Release
+    archive:
+      config: Release
