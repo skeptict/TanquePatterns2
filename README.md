@@ -9,6 +9,7 @@ TanquePatterns 2 is a macOS-first SwiftUI construction studio for Islamic geomet
 - Layered renderer for guides, emphasized geometry, and final pattern lines
 - Interactive pan and zoom viewport
 - Two complete procedural constructions: an eightfold square-on-square star and a sixfold hexagram
+- Parametric square and hexagon repeat units with live contact-angle control
 - PNG and SVG export
 - Unit tests for geometry and construction logic
 
@@ -39,4 +40,4 @@ swift build --build-system xcode
 - animated playback timing controls
 - annotation mode
 - iPad and Pencil workflows
-- parametric editing tools
+- expanded parametric editing tools

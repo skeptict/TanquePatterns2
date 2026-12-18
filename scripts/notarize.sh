@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# notarize.sh — Submit TanquePatterns 2 to Apple Notary Service,
-# wait for approval, and staple the ticket to the app.
+# notarize.sh — Package TanquePatterns 2 as a DMG, submit to Apple Notary
+# Service, wait for approval, and staple the ticket to the DMG.
 #
 # Usage:
-#   ./scripts/notarize.sh [path/to/TanquePatterns2-x.x.x.zip]
-#
-# If no zip path is given, the script finds the most recent one in build/.
+#   ./scripts/notarize.sh
 #
 # Prerequisites:
-#   - Apple ID with app-specific password stored in Keychain:
+#   - make build run successfully (produces build/export/*.app)
+#   - Notarytool credentials stored in Keychain:
 #       xcrun notarytool store-credentials "TanquePatterns2-notarytool" \
 #         --apple-id "your@apple.id" \
 #         --team-id "AKR62MZF3K" \
 #         --password "xxxx-xxxx-xxxx-xxxx"   # app-specific password
-#   - build-release.sh already run successfully
+#
+# Output:
+#   build/TanquePatterns2-<version>.dmg   — notarized, ready to distribute
 
 set -euo pipefail
 
@@ -21,28 +22,21 @@ TEAM_ID="AKR62MZF3K"
 KEYCHAIN_PROFILE="TanquePatterns2-notarytool"
 BUILD_DIR="$(pwd)/build"
 EXPORT_PATH="$BUILD_DIR/export"
-# Auto-detect the .app bundle (PRODUCT_NAME may differ from scheme name)
+
+# ── Find the exported app ─────────────────────────────────────────────────
 APP_PATH=$(find "$EXPORT_PATH" -maxdepth 1 -name "*.app" -print -quit 2>/dev/null || true)
-
-# ── Find the zip ──────────────────────────────────────────────────────────
-if [ $# -ge 1 ]; then
-  ZIP_PATH="$1"
-else
-  ZIP_PATH=$(ls -t "$BUILD_DIR"/TanquePatterns2-*.zip 2>/dev/null | head -1)
-  if [ -z "$ZIP_PATH" ]; then
-    echo "✗ No zip found in $BUILD_DIR — run ./scripts/build-release.sh first"
-    exit 1
-  fi
-fi
-
 if [ -z "$APP_PATH" ]; then
-  echo "✗ No .app bundle found in $EXPORT_PATH — run ./scripts/build-release.sh first"
+  echo "✗ No .app bundle found in $EXPORT_PATH — run make build first"
   exit 1
 fi
 
+VERSION=$(defaults read "$(pwd)/Sources/TanquePatterns2/Info.plist" CFBundleShortVersionString 2>/dev/null || echo "0.1.0")
+APP_NAME=$(basename "$APP_PATH" .app)
+DMG_PATH="$BUILD_DIR/TanquePatterns2-$VERSION.dmg"
+
 echo "▶ TanquePatterns 2 — Notarization"
 echo "  App    : $APP_PATH"
-echo "  Zip    : $ZIP_PATH"
+echo "  DMG    : $DMG_PATH"
 echo "  Team   : $TEAM_ID"
 echo "  Profile: $KEYCHAIN_PROFILE"
 echo ""
@@ -63,9 +57,28 @@ if ! xcrun notarytool history \
   exit 1
 fi
 
-# ── Submit ────────────────────────────────────────────────────────────────
-echo "▶ Submitting to Apple Notary Service…"
-SUBMISSION_OUTPUT=$(xcrun notarytool submit "$ZIP_PATH" \
+# ── Create DMG ────────────────────────────────────────────────────────────
+# Submitting the DMG (not a zip) avoids CDHash mismatches that cause
+# Error 73 when stapling. notarytool scans the app inside the DMG directly.
+echo "▶ Creating DMG…"
+STAGING_DIR=$(mktemp -d)
+trap 'rm -rf "$STAGING_DIR"' EXIT
+
+ditto "$APP_PATH" "$STAGING_DIR/$APP_NAME.app"
+ln -s /Applications "$STAGING_DIR/Applications"
+
+hdiutil create \
+  -volname "$APP_NAME" \
+  -srcfolder "$STAGING_DIR" \
+  -ov \
+  -format UDZO \
+  "$DMG_PATH"
+
+echo "  Created: $DMG_PATH"
+
+# ── Submit DMG ────────────────────────────────────────────────────────────
+echo "▶ Submitting DMG to Apple Notary Service…"
+SUBMISSION_OUTPUT=$(xcrun notarytool submit "$DMG_PATH" \
   --keychain-profile "$KEYCHAIN_PROFILE" \
   --team-id "$TEAM_ID" \
   --wait \
@@ -79,7 +92,6 @@ if echo "$SUBMISSION_OUTPUT" | grep -q "status: Accepted"; then
   echo ""
   echo "✓ Notarization accepted"
 else
-  # Extract submission ID for log retrieval
   SUBMISSION_ID=$(echo "$SUBMISSION_OUTPUT" | grep -oE 'id: [a-f0-9-]+' | head -1 | awk '{print $2}')
   if [ -n "$SUBMISSION_ID" ]; then
     echo ""
@@ -95,20 +107,15 @@ else
 fi
 
 # ── Staple ────────────────────────────────────────────────────────────────
-echo "▶ Stapling notarization ticket to app…"
-xcrun stapler staple "$APP_PATH"
+echo "▶ Stapling notarization ticket to DMG…"
+xcrun stapler staple "$DMG_PATH"
 
 echo "▶ Verifying staple…"
-xcrun stapler validate "$APP_PATH"
-
-# ── Re-zip for distribution ───────────────────────────────────────────────
-echo "▶ Packaging stapled app for distribution…"
-FINAL_ZIP="${ZIP_PATH%.zip}-notarized.zip"
-ditto -c -k --keepParent "$APP_PATH" "$FINAL_ZIP"
+xcrun stapler validate "$DMG_PATH"
 
 echo ""
 echo "✓ Notarization complete"
-echo "  Stapled app : $APP_PATH"
-echo "  Final zip   : $FINAL_ZIP"
+echo "  DMG: $DMG_PATH"
 echo ""
-echo "  This zip is ready to distribute — Gatekeeper will accept it on any Mac."
+echo "  Upload this DMG to GitHub Releases."
+echo "  Users mount it, drag the app to Applications — Gatekeeper will accept it."

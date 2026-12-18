@@ -248,18 +248,18 @@ final class PatternStudioViewModel {
     }
 
     func exportCurrentImage() {
-        let step = max(currentStep, 1)
+        let result = activeConstructionResult
+        let step = activeCurrentStep
+        let slug = exportSlug
         let showsGuides = showsGuides
         let showsAnnotations = showsAnnotations
         let theme = theme
-        let result = construction
-        let pattern = selectedPattern
 
         Task {
             do {
                 try await exportService.exportPNG(
                     result: result,
-                    pattern: pattern,
+                    slug: slug,
                     step: step,
                     showsGuides: showsGuides,
                     showsAnnotations: showsAnnotations,
@@ -272,18 +272,18 @@ final class PatternStudioViewModel {
     }
 
     func exportCurrentSVG() {
-        let step = max(currentStep, 1)
+        let result = activeConstructionResult
+        let step = activeCurrentStep
+        let slug = exportSlug
         let showsGuides = showsGuides
         let showsAnnotations = showsAnnotations
         let theme = theme
-        let result = construction
-        let pattern = selectedPattern
 
         Task {
             do {
                 try await exportService.exportSVG(
                     result: result,
-                    pattern: pattern,
+                    slug: slug,
                     step: step,
                     showsGuides: showsGuides,
                     showsAnnotations: showsAnnotations,
@@ -292,6 +292,17 @@ final class PatternStudioViewModel {
             } catch {
                 errorMessage = error.localizedDescription
             }
+        }
+    }
+
+    /// Filename slug for the current export — mode-aware.
+    private var exportSlug: String {
+        switch mode {
+        case .parametric:
+            let angleDeg = Int(contactAngle.rounded())
+            return "tanquepatterns2-\(repeatUnit.rawValue)-\(angleDeg)deg"
+        case .educational:
+            return "\(selectedPattern.exportSlug)-step-\(max(currentStep, 1))"
         }
     }
 

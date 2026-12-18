@@ -24,6 +24,47 @@ func sessionStoreRoundTrip() throws {
     #expect(loaded == session)
 }
 
+@Test("session store preserves parametric hexagon settings")
+func sessionStorePreservesHexagonSettings() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let store = PatternStudioSessionStore(baseDirectory: directory)
+    let url = directory.appendingPathComponent("Hexagon Session.json")
+    let session = PatternStudioSession(
+        mode: .parametric,
+        repeatUnit: .hexagon,
+        contactAngle: 34.5,
+        selectedPattern: .eightPointStar,
+        currentStep: 1,
+        showsGuides: true,
+        showsAnnotations: false,
+        zoomScale: 1.25,
+        panX: -8,
+        panY: 16
+    )
+
+    try store.save(session, to: url)
+    let loaded = try store.load(from: url)
+
+    #expect(loaded.mode == .parametric)
+    #expect(loaded.repeatUnit == .hexagon)
+    #expect(loaded.contactAngle == 34.5)
+    #expect(loaded == session)
+}
+
+@MainActor
+@Test("view model switches to hexagon repeat unit")
+func viewModelSwitchesToHexagonRepeatUnit() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let store = PatternStudioSessionStore(baseDirectory: directory)
+    let viewModel = PatternStudioViewModel(sessionStore: store)
+
+    viewModel.setRepeatUnit(.hexagon)
+
+    #expect(viewModel.repeatUnit == .hexagon)
+    #expect(viewModel.contactAngle == ParametricPatternEngine.defaultHexagonContactAngle)
+    #expect(viewModel.activeConstructionResult.entities.contains(where: { $0.role == .finalPattern }))
+}
+
 @MainActor
 @Test("view model restores the autosaved session on initialization")
 func viewModelRestoresSession() throws {

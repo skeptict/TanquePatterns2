@@ -25,7 +25,7 @@ final class PatternExportService {
 
     func exportPNG(
         result: ConstructionResult,
-        pattern: PatternDefinition,
+        slug: String,
         step: Int,
         showsGuides: Bool,
         showsAnnotations: Bool,
@@ -33,7 +33,7 @@ final class PatternExportService {
     ) async throws {
         guard let url = saveURL(
             title: "Export Pattern PNG",
-            suggestedName: "\(pattern.exportSlug)-step-\(step).png",
+            suggestedName: "\(slug).png",
             contentType: .png
         ) else {
             return
@@ -72,7 +72,7 @@ final class PatternExportService {
 
     func exportSVG(
         result: ConstructionResult,
-        pattern: PatternDefinition,
+        slug: String,
         step: Int,
         showsGuides: Bool,
         showsAnnotations: Bool,
@@ -80,7 +80,7 @@ final class PatternExportService {
     ) async throws {
         guard let url = saveURL(
             title: "Export Pattern SVG",
-            suggestedName: "\(pattern.exportSlug)-step-\(step).svg",
+            suggestedName: "\(slug).svg",
             contentType: .svg
         ) else {
             return

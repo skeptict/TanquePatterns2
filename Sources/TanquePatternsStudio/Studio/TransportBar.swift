@@ -145,6 +145,7 @@ struct TransportBar: View {
                         .fill(viewModel.theme.panel)
                         .stroke(viewModel.theme.border, lineWidth: 1)
                 )
+                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -161,6 +162,7 @@ struct TransportBar: View {
                     .fill(viewModel.theme.panel)
                     .stroke(viewModel.theme.border, lineWidth: 1)
             )
+            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
     private func toggleChip(_ label: String, isOn: Bool, action: @escaping () -> Void) -> some View {
@@ -175,6 +177,7 @@ struct TransportBar: View {
                         .fill(isOn ? viewModel.theme.gold.opacity(0.14) : viewModel.theme.panel)
                         .stroke(isOn ? viewModel.theme.gold.opacity(0.3) : viewModel.theme.border, lineWidth: 1)
                 )
+                .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)
     }

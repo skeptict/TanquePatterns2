@@ -39,8 +39,7 @@ struct InspectorSidebar: View {
             panelSection("Repeat Unit") {
                 HStack(spacing: 8) {
                     repeatUnitButton(.square)
-                    // Hexagon placeholder (Phase 2)
-                    repeatUnitButton(nil, label: "Hexagon", symmetry: "6-FOLD")
+                    repeatUnitButton(.hexagon)
                 }
             }
 
@@ -76,39 +75,6 @@ struct InspectorSidebar: View {
         }
     }
 
-    private func repeatUnitButton(_ unit: RepeatUnitType?, label: String? = nil, symmetry: String? = nil) -> some View {
-        let isActive = unit.map { $0 == viewModel.repeatUnit } ?? false
-        let isEnabled = unit != nil
-        let displayLabel = label ?? unit?.title ?? ""
-        let displaySymmetry = symmetry ?? unit?.symmetryLabel ?? ""
-
-        return Button {
-            if let unit { viewModel.setRepeatUnit(unit) }
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(displaySymmetry)
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
-                    .foregroundStyle(isActive ? viewModel.theme.gold : viewModel.theme.frost.opacity(isEnabled ? 0.52 : 0.28))
-
-                Text(displayLabel)
-                    .font(.system(size: 13, weight: .semibold, design: .serif))
-                    .foregroundStyle(isActive ? viewModel.theme.frost : viewModel.theme.frost.opacity(isEnabled ? 0.82 : 0.36))
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isActive ? viewModel.theme.gold.opacity(0.12) : Color.clear)
-                    .stroke(
-                        isActive ? viewModel.theme.gold.opacity(0.28) : viewModel.theme.border.opacity(isEnabled ? 0.45 : 0.2),
-                        lineWidth: 1
-                    )
-            )
-        }
-        .buttonStyle(.plain)
-        .disabled(!isEnabled)
-    }
-
     private func presetButton(angle: Double) -> some View {
         let isActive = abs(viewModel.contactAngle - angle) < 0.5
 
@@ -125,8 +91,40 @@ struct InspectorSidebar: View {
                         .fill(isActive ? viewModel.theme.gold.opacity(0.14) : viewModel.theme.panel)
                         .stroke(isActive ? viewModel.theme.gold.opacity(0.3) : viewModel.theme.border, lineWidth: 1)
                 )
+                .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+
+    private func repeatUnitButton(_ unit: RepeatUnitType) -> some View {
+        let isActive = unit == viewModel.repeatUnit
+
+        return Button {
+            viewModel.setRepeatUnit(unit)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(unit.symmetryLabel)
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundStyle(isActive ? viewModel.theme.gold : viewModel.theme.frost.opacity(0.52))
+
+                Text(unit.title)
+                    .font(.system(size: 13, weight: .semibold, design: .serif))
+                    .foregroundStyle(isActive ? viewModel.theme.frost : viewModel.theme.frost.opacity(0.82))
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(isActive ? viewModel.theme.gold.opacity(0.12) : Color.clear)
+                    .stroke(
+                        isActive ? viewModel.theme.gold.opacity(0.28) : viewModel.theme.border.opacity(0.45),
+                        lineWidth: 1
+                    )
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: Educational
@@ -247,6 +245,7 @@ struct InspectorSidebar: View {
                     .fill(isActive ? viewModel.theme.gold.opacity(0.12) : Color.clear)
                     .stroke(isActive ? viewModel.theme.gold.opacity(0.28) : viewModel.theme.border.opacity(0.45), lineWidth: 1)
             )
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -281,6 +280,7 @@ struct InspectorSidebar: View {
                     .fill(isActive ? viewModel.theme.gold.opacity(0.12) : Color.clear)
                     .stroke(isActive ? viewModel.theme.gold.opacity(0.28) : viewModel.theme.border.opacity(0.45), lineWidth: 1)
             )
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
     }

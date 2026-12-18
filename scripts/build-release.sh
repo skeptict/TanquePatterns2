@@ -12,7 +12,7 @@
 #   - DEVELOPMENT_TEAM and CODE_SIGN_IDENTITY set in project.yml (already done)
 #
 # Output:
-#   build/TanquePatterns2-<version>.zip   — ready for notarization + distribution
+#   build/export/TanquePatterns 2.app   — signed app, ready for notarization
 
 set -euo pipefail
 
@@ -38,7 +38,6 @@ ARCHIVE_PATH="$BUILD_DIR/$SCHEME.xcarchive"
 EXPORT_PATH="$BUILD_DIR/export"
 # Auto-detect the .app name (PRODUCT_NAME may differ from SCHEME, e.g. "TanquePatterns 2.app")
 APP_PATH=""  # resolved after export
-ZIP_PATH="$BUILD_DIR/TanquePatterns2-$VERSION.zip"
 
 echo "▶ TanquePatterns 2 — Release Build"
 echo "  Version : $VERSION ($BUILD)"
@@ -117,13 +116,8 @@ echo "▶ Verifying code signature…"
 codesign --verify --deep --strict --verbose=2 "$APP_PATH" || true
 spctl --assess --type exec "$APP_PATH" || echo "  (spctl will show 'accepted' after notarization)"
 
-# ── Zip for notarization ──────────────────────────────────────────────────
-echo "▶ Creating zip for notarization…"
-ditto -c -k --keepParent "$APP_PATH" "$ZIP_PATH"
-
 echo ""
 echo "✓ Build complete"
-echo "  App    : $APP_PATH"
-echo "  Zip    : $ZIP_PATH"
+echo "  App : $APP_PATH"
 echo ""
-echo "  Next step: run ./scripts/notarize.sh to submit to Apple notary service"
+echo "  Next step: run ./scripts/notarize.sh to create the DMG and notarize"
